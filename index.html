@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en" data-look="pass">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Credit Card Perk Patrol</title>
+<meta name="claude:search" content="Credit Card Perk Patrol is a personal tracker for credit card benefits and statement credits. Add any number of cards, pick a preloaded card or build your own, and check off each credit as you use it. Credits reset on their own monthly, quarterly, twice a year, yearly or by card anniversary, with totals of what you have captured against your annual fees. Similar to a coupon book or perk checklist app.">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&family=Sora:wght@400;600;800&family=Playfair+Display:wght@700;800&family=Manrope:wght@400;600;800&family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* Looks: Metal (default), Black Card, Boarding Pass, Classic. Each sets the same tokens. */
+:root{color-scheme:dark;--bg:#0f1115;--hero:radial-gradient(120% 140% at 85% -10%,#4a5366 0%,#232833 45%,#14171d 100%);--hink:#f3f5f8;--panel:#181c24;--ink:#eef0f4;--mute:#9aa3b2;--line:#2a303c;--brown:#e2b54a;--mag:#ff4d6d;--good:#5fd3a2;--font:Sora,system-ui,sans-serif;--dfont:Sora,system-ui,sans-serif;--dw:800;--r:16px;--glow:0 10px 30px #0006}
+:root[data-look=black]{--bg:#090909;--hero:radial-gradient(90% 120% at 80% 0%,#3a2f17 0%,#141210 55%,#090909 100%);--hink:#f6efe1;--panel:#131313;--ink:#f3ecdf;--mute:#a69d8b;--line:#2a2519;--brown:#d8ad4a;--mag:#ef5350;--good:#d8ad4a;--font:Manrope,system-ui,sans-serif;--dfont:"Playfair Display",Georgia,serif;--dw:800;--r:14px}
+:root[data-look=pass]{color-scheme:light;--bg:#e9eef5;--hero:linear-gradient(120deg,#0a3a8c 0%,#1257c4 70%,#1d6fe0 100%);--hink:#ffffff;--panel:#ffffff;--ink:#0f1b2d;--mute:#56657a;--line:#d6dee9;--brown:#d98a00;--mag:#e4472b;--good:#1257c4;--font:Barlow,system-ui,sans-serif;--dfont:"Barlow Condensed",system-ui,sans-serif;--dw:800;--r:12px;--glow:0 6px 18px #0a3a8c1f}
+:root[data-look=classic]{color-scheme:light dark;--bg:light-dark(#fbfbf2,#0d1c24);--hero:light-dark(#bfe3ee,#173847);--hink:light-dark(#13242e,#e8f1f4);--panel:light-dark(#ffffff,#132a35);--ink:light-dark(#13242e,#e8f1f4);--mute:light-dark(#4f6470,#9db4bf);--line:light-dark(#d9e2e2,#24414f);--brown:light-dark(#a8551b,#e0965c);--mag:light-dark(#d6127e,#ff5bb0);--good:light-dark(#a8551b,#e0965c);--font:Overpass,system-ui,sans-serif;--dfont:Overpass,system-ui,sans-serif;--glow:none}
+:root[data-look=classic][data-theme=light]{color-scheme:light}:root[data-look=classic][data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font);overflow-x:clip}
+h1,h2{font-family:var(--dfont);font-weight:var(--dw);line-height:1.05;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
+.wrap{max-width:1000px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--hero);color:var(--hink);padding:26px 0 20px;position:relative;overflow:hidden}
+.top::after{content:"";position:absolute;right:-60px;top:-40px;width:340px;aspect-ratio:1.586;border-radius:22px;background:linear-gradient(135deg,#ffffff22,#ffffff05);transform:rotate(-14deg);border:1px solid #ffffff1f;pointer-events:none}
+.top .wrap{position:relative;z-index:1}
+.top .row{display:flex;flex-wrap:wrap;align-items:center;gap:12px;justify-content:space-between}
+h1{font-size:clamp(34px,6vw,52px)}
+.kick{margin:4px 0 0;opacity:.8;font-size:15px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.cal{background:#ffffff14;color:var(--hink);border:1px solid #ffffff33;border-radius:999px;padding:0 18px;min-height:44px;font-weight:700;backdrop-filter:blur(6px)}
+:root[data-look=classic] .cal{background:var(--panel);color:var(--ink);border-color:var(--line)}
+.add{background:var(--mag);color:#fff;border:0;border-radius:999px;padding:0 20px;min-height:44px;font-weight:800;box-shadow:0 6px 18px color-mix(in srgb,var(--mag) 40%,transparent)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:18px}
+.stat{background:var(--panel);color:var(--ink);border-radius:var(--r);padding:12px 16px;box-shadow:var(--glow);border:1px solid var(--line)}
+.stat b{display:block;font-family:var(--dfont);font-size:30px;font-weight:var(--dw);line-height:1.1;font-variant-numeric:tabular-nums}
+.stat span{font-size:14px;color:var(--mute)}
+.stat.hi b{color:var(--good)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.tools input{color:var(--ink);flex:1 1 200px;min-height:44px;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:0 12px;font-size:16px}
+.chip{color:var(--ink);min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:var(--panel);font-weight:600}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#status{font-size:14px;color:var(--brown);margin:8px 0 0;min-height:1em}
+</style>
+<header class="top">
+  <div class="wrap">
+    <div class="row">
+      <div><h1>Credit Card Perk Patrol</h1><p class="kick">Every credit, every card, before it resets.</p></div>
+      <span class="acts"><button class="cal" id="howBtn" hidden>Turn on Find benefits</button><button class="cal" id="calBtn" hidden>Calendar reminders</button><button class="add" id="addBtn">+ Add card</button></span>
+    </div>
+    <div class="stats">
+      <div class="stat hi"><b id="sGot">$0</b><span id="sGotL">captured this year</span></div>
+      <div class="stat"><b id="sMax">$0</b><span>possible per year</span></div>
+      <div class="stat"><b id="sFee">$0</b><span>in annual fees</span></div>
+      <div class="stat"><b id="sOpen">0</b><span>credits open right now</span></div>
+    </div>
+    <div class="tools">
+      <input id="q" type="search" placeholder="Search cards or credits" aria-label="Search cards or credits">
+      <button class="chip" data-f="all" aria-pressed="true">All</button>
+      <button class="chip" data-f="open" aria-pressed="false">Open now</button>
+      <button class="chip" data-f="exp" aria-pressed="false">Expiring</button>
+      <button class="chip" data-f="used" aria-pressed="false">Used</button>
+    </div>
+    <p id="status" role="status"></p>
+  </div>
+</header>
+
+<style>
+main{padding:18px 0 40px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);margin-bottom:16px;overflow:hidden;box-shadow:var(--glow)}
+.card>header{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px 14px;padding:14px;background:linear-gradient(100deg,color-mix(in srgb,var(--c1) 26%,transparent),transparent 65%)}
+.face{width:88px;aspect-ratio:1.586;border-radius:9px;background:linear-gradient(135deg,var(--c1),var(--c2));position:relative;box-shadow:0 6px 14px #0005,inset 0 1px 0 #ffffff55;overflow:hidden;cursor:pointer;border:0;padding:0}
+.face::before{content:"";position:absolute;left:11px;top:40%;width:17px;height:13px;border-radius:3px;background:linear-gradient(135deg,#f6dc8c,#b38a2e);box-shadow:inset 0 0 0 1px #0002}
+.face::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,#ffffff40 45%,transparent 60%)}
+.face i{position:absolute;right:8px;bottom:6px;font-style:normal;font-size:9px;font-weight:800;letter-spacing:.5px;color:var(--fc)}
+.ttl{display:grid;gap:2px}
+.card h2{font-size:22px}
+.card h2 button{background:none;border:0;padding:0;font:inherit;text-align:start;min-height:36px}
+.card h2 button::after{content:" ▾";font-size:14px;color:var(--mute)}
+.card.shut h2 button::after{content:" ▸"}
+.side{display:flex;align-items:center;gap:10px}
+.ring{--p:0;width:52px;height:52px;border-radius:50%;background:conic-gradient(var(--good) calc(var(--p)*1%),var(--line) 0);display:grid;place-items:center;flex:none}
+.ring b{width:40px;height:40px;border-radius:50%;background:var(--panel);display:grid;place-items:center;font-size:12px;font-weight:800}
+.meta{font-size:14px;color:var(--mute)}
+.meta b{color:var(--ink)}
+.edit{border:1px solid var(--line);background:none;border-radius:999px;min-height:44px;padding:0 16px;font-weight:600}
+.badge{justify-self:start}
+@media(max-width:520px){.card>header{grid-template-columns:auto minmax(0,1fr)}.side{grid-column:1/3;justify-content:space-between}.face{width:72px}}
+.b label{transition:background .15s}
+.b label:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}
+:root[data-look=pass] .card ul{border-top:2px dashed var(--line);margin-top:2px}
+:root[data-look=pass] .card h2,:root[data-look=pass] h1{text-transform:none;letter-spacing:.3px}
+:root[data-look=black] .stat b,:root[data-look=black] .card h2{letter-spacing:.2px}
+.card ul{list-style:none;margin:0;padding:0 6px 8px}
+.card.shut ul{display:none}
+.b label{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:10px 8px;border-top:1px solid var(--line);cursor:pointer;min-height:56px}
+.b input{width:22px;height:22px;accent-color:var(--mag);margin:0}
+.bn{font-weight:600}
+.bn small{display:block;font-weight:400;font-size:13px;color:var(--mute)}
+.amt{font-weight:800;text-align:end}
+.per{grid-column:2/4;font-size:13px;color:var(--mute)}
+.b label{border-left:5px solid transparent}
+.b.soon label{border-left-color:var(--brown)}
+.b.urgent label{border-left-color:var(--mag);background:color-mix(in srgb,var(--mag) 10%,transparent)}
+.per .tag{display:inline-block;font-weight:800;font-size:12px;padding:1px 8px;border-radius:10px;margin-inline-end:6px;color:#fff}
+.b.soon .per{color:var(--brown);font-weight:600}.b.soon .tag{background:var(--brown)}
+.b.urgent .per{color:var(--mag);font-weight:600}.b.urgent .tag{background:var(--mag)}
+.badge{display:inline-block;font-size:12px;font-weight:800;color:#fff;background:var(--mag);border-radius:12px;padding:2px 10px}
+.badge.soon{background:var(--brown)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);margin:0 0 12px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-inline-end:6px;vertical-align:-1px}
+.b.used .bn,.b.used .amt{text-decoration:line-through;color:var(--mute)}
+.none{padding:12px 16px;color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
+.empty{text-align:center;padding:40px 16px}
+.empty p{color:var(--mute)}
+.quick{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+.foot{font-size:13px;color:var(--mute);margin-top:18px}
+</style>
+<main class="wrap">
+  <p class="legend"><span><i style="background:var(--mag)"></i>Expires within a week (3 days for monthly credits)</span><span><i style="background:var(--brown)"></i>Expires within a month (10 days for monthly)</span></p>
+  <div id="list"><p class="empty">Loading your cards…</p></div>
+  <p class="foot"><span id="pushNote" hidden>A daily check sends a push notification to your phone when a credit is about to expire. </span>Calendar reminders add a repeating event before each credit resets; download them again after adding or editing cards. Each person who opens this page keeps their own private list. Preloaded benefit lists were checked in December 2026. Issuers change credits often, and many need enrollment first, so use Edit to adjust any card.</p>
+</main>
+
+<style>
+dialog{border:0;border-radius:16px;padding:0;width:min(640px,calc(100vw - 24px));max-height:calc(100vh - 40px);background:var(--panel);color:var(--ink)}
+dialog::backdrop{background:#0008}
+.dh{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel);z-index:1}
+.dh h2{font-size:24px}
+.x{background:none;border:0;font-size:26px;min-width:44px;min-height:44px}
+.db{padding:14px 16px}
+.tpl{display:grid;gap:8px}
+.tpl button{display:flex;justify-content:space-between;gap:10px;text-align:start;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:12px 14px;min-height:52px;font-weight:600}
+.tpl small{color:var(--mute);font-weight:400}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.f label,.cust label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.db input,.db select{min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:0 10px;font-size:16px;width:100%}
+.br{display:grid;grid-template-columns:minmax(0,2fr) 90px minmax(0,1.3fr) 44px;gap:6px;padding:8px 0;border-top:1px solid var(--line)}
+.br .note{grid-column:1/4}
+.br .del{border:0;background:none;font-size:22px;color:var(--mute)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;margin-top:14px}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:none;font-weight:600}
+.btn.pri{background:var(--mag);color:#fff;border-color:var(--mag);font-weight:800}
+.btn.dang{color:var(--mag);border-color:var(--mag)}
+.cust{display:flex;gap:8px;align-items:end;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.cust label{flex:1}
+.hint{font-size:13px;color:var(--mute);margin:10px 0 0}
+.hint a,.steps a{color:var(--good);font-weight:700}
+.lnk{background:none;border:0;padding:0;color:var(--good);font-weight:700;text-decoration:underline;font-size:inherit}
+.steps{padding-inline-start:22px;margin:12px 0}
+.steps li{margin-bottom:10px}
+.busy{padding:8px 0 4px}
+.busy::before{content:"";display:inline-block;width:14px;height:14px;margin-inline-end:8px;border:2px solid var(--line);border-top-color:var(--good);border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px}
+@keyframes spin{to{transform:rotate(1turn)}}
+.rv{list-style:none;margin:0;padding:0}
+.rv label{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:start;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
+.rv input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--good)}
+.rv small{display:block;color:var(--mute);font-size:13px}
+h3{font-size:16px;margin:4px 0 8px}
+.sws{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.swb{width:56px;height:36px;border-radius:7px;border:2px solid transparent;box-shadow:inset 0 1px 0 #ffffff55,0 2px 6px #0003}
+.swb[aria-checked=true]{border-color:var(--ink);outline:2px solid var(--panel);outline-offset:-4px}
+dialog,.db input,.db select{font-family:var(--font)}
+</style>
+<dialog id="dlg"><div id="dlgIn"></div></dialog>
+
+<script>
+{
+const TEMPLATES=[
+ {key:'amex-plat',name:'Amex Platinum',fee:895,benefits:[
+  ['Hotel credit (FHR / Hotel Collection)',300,'half','Prepaid stays booked through Amex Travel'],
+  ['Resy dining',100,'quarter','Eligible U.S. Resy restaurants'],
+  ['Digital entertainment',25,'month','Eligible streaming and news subscriptions'],
+  ['Uber Cash',15,'month','Extra $20 in December',35],
+  ['lululemon',75,'quarter','U.S. stores and online'],
+  ['Walmart+ membership',12.95,'month','Monthly Walmart+ fee'],
+  ['Airline incidental fees',200,'year','One airline you select'],
+  ['Equinox',300,'year','Equinox membership or app'],
+  ['CLEAR+',219,'year','CLEAR+ membership'],
+  ['Oura Ring',200,'year','Oura Ring purchase'],
+  ['Uber One',120,'year','Auto-renewing Uber One membership'],
+  ['Global Entry / TSA PreCheck',120,'four','Application fee']]},
+ {key:'amex-gold',name:'Amex Gold',fee:325,benefits:[
+  ['Uber Cash',10,'month','Add the card to your Uber account'],
+  ['Dining credit',10,'month','Select dining partners'],
+  ['Dunkin\u2019',7,'month','U.S. Dunkin\u2019 or app reload'],
+  ['Resy dining',50,'half','Eligible Resy restaurants, also Tock']]},
+ {key:'csr',name:'Chase Sapphire Reserve',fee:795,benefits:[
+  ['Travel credit',300,'cardyear','Most travel purchases'],
+  ['The Edit hotels',500,'year','Up to $250 per prepaid stay, 2-night minimum'],
+  ['Exclusive Tables dining',150,'half','Sapphire Exclusive Tables on OpenTable'],
+  ['StubHub / viagogo',150,'half','Activation required, through 12/31/2027'],
+  ['Lyft',10,'month','In-app credit, through 9/30/2027'],
+  ['Peloton',10,'month','Membership, activation required'],
+  ['Global Entry / TSA PreCheck',120,'four','Application fee']]},
+ {key:'frontier',name:'Frontier Airlines World Mastercard',fee:99,benefits:[
+  ['$100 Frontier flight voucher',100,'cardyear','Earned with $2,500 in card-year spending; loads 6\u20138 weeks after your anniversary; not for seat or bag fees']]},
+ {key:'venture-x',name:'Capital One Venture X',fee:395,benefits:[
+  ['Capital One Travel credit',300,'cardyear','Bookings through Capital One Travel'],
+  ['10,000 anniversary miles',0,'cardyear','Posts automatically each anniversary'],
+  ['Global Entry / TSA PreCheck',120,'four','Application fee']]}
+];
+/* card colours: [start, end, monogram ink] */
+const SWATCH={platinum:['#eef0f3','#9aa1ab','#2b2f36'],gold:['#f4d784','#b5842a','#3d2a07'],sapphire:['#2d5aa8','#0b1835','#dbe6ff'],obsidian:['#3d3d44','#0a0a0c','#e8e8ea'],rose:['#f6c1cc','#c0607a','#3f1420'],emerald:['#43b98f','#0d5a42','#e3fff4'],ruby:['#e65366','#76111f','#ffe5e8'],sky:['#8fd0ff','#1e6cd0','#06264d'],copper:['#e8a274','#874422','#2e1405'],slate:['#8a97a8','#3a4452','#f2f5f8']};
+const SWKEYS=Object.keys(SWATCH);
+function colorOf(c){
+  if(c.color&&SWATCH[c.color])return c.color;
+  const n=c.name.toLowerCase();
+  if(/platinum/.test(n))return'platinum';if(/gold/.test(n))return'gold';if(/sapphire|reserve/.test(n))return'sapphire';if(/venture|black/.test(n))return'obsidian';if(/frontier/.test(n))return'emerald';
+  let h=0;for(const ch of c.name)h=(h*31+ch.charCodeAt(0))>>>0;return SWKEYS[h%SWKEYS.length];
+}
+const PER={month:'Monthly',quarter:'Quarterly',half:'Every 6 months',year:'Calendar year',cardyear:'Card year',four:'Every 4 years',once:'One time'};
+const MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const LS='cardBenefits.v1';
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const money=n=>{n=+n||0;return '$'+(Number.isInteger(n)?n.toLocaleString():n.toFixed(2))};
+
+let cards={},mode='loading',db=null,base='',filter='all',query='';
+const shut={};
+
+/* ---- periods ---- */
+function key(b,c,d=new Date()){
+  const y=d.getFullYear(),m=d.getMonth();
+  switch(b.period){
+    case'month':return`M${y}-${m+1}`;
+    case'quarter':return`Q${y}-${Math.floor(m/3)+1}`;
+    case'half':return`H${y}-${m<6?1:2}`;
+    case'year':return`Y${y}`;
+    case'cardyear':{const a=(c.anniv||1)-1;return`C${m>=a?y:y-1}`}
+    case'four':return`F${y-(((y-2024)%4)+4)%4}`;
+    default:return'O';
+  }
+}
+function resetAt(b,c,d=new Date()){
+  const y=d.getFullYear(),m=d.getMonth();
+  switch(b.period){
+    case'month':return new Date(y,m+1,1);
+    case'quarter':return new Date(y,(Math.floor(m/3)+1)*3,1);
+    case'half':return m<6?new Date(y,6,1):new Date(y+1,0,1);
+    case'year':return new Date(y+1,0,1);
+    case'cardyear':{const a=(c.anniv||1)-1;return m>=a?new Date(y+1,a,1):new Date(y,a,1)}
+    case'four':return new Date(y-(((y-2024)%4)+4)%4+4,0,1);
+    default:return null;
+  }
+}
+const amtFor=(b,k)=>b.period==='month'&&b.dec&&/-12$/.test(k)?+b.dec:+b.amount||0;
+function perYear(b){const a=+b.amount||0;switch(b.period){case'month':return a*11+(+b.dec||a);case'quarter':return a*4;case'half':return a*2;case'year':case'cardyear':return a;default:return 0}}
+const used=(c,b)=>!!(c.used&&c.used[b.id]&&c.used[b.id][key(b,c)]);
+function gotYear(c){
+  const y=String(new Date().getFullYear());let t=0;
+  for(const b of c.benefits||[]){const u=c.used?.[b.id];if(!u||b.period==='four'||b.period==='once')continue;
+    for(const k in u)if(u[k]&&k.slice(1,5)===y)t+=amtFor(b,k)}
+  return t;
+}
+function daysLeft(b,c){
+  const r=resetAt(b,c);if(!r)return null;
+  const t0=new Date();t0.setHours(0,0,0,0);
+  return Math.round((r-t0)/864e5);
+}
+/* '' | 'soon' | 'urgent' — only for unused credits with a value */
+function level(b,c){
+  if(used(c,b)||b.period==='four'||b.period==='once'||!(+b.amount>0))return'';
+  const d=daysLeft(b,c);if(d==null)return'';
+  const [u,s]=b.period==='month'?[3,10]:[7,30];
+  return d<=u?'urgent':d<=s?'soon':'';
+}
+function resetText(b,c){
+  const r=resetAt(b,c),days=daysLeft(b,c);if(!r)return PER[b.period];
+  const yr=r.getFullYear()!==new Date().getFullYear()?'numeric':undefined;
+  const when=days<=1?'expires tomorrow':days<=45?`resets in ${days} days`:`resets ${r.toLocaleDateString(undefined,{month:'short',day:'numeric',year:yr})}`;
+  return`${PER[b.period]} · ${when}`;
+}
+function expiring(){
+  const out=[];
+  for(const c of Object.values(cards))for(const b of c.benefits||[]){const l=level(b,c);if(l)out.push({c,b,l,amt:amtFor(b,key(b,c))})}
+  return out;
+}
+
+/* ---- render ---- */
+function sorted(){return Object.values(cards).sort((a,b)=>(a.order||0)-(b.order||0)||a.name.localeCompare(b.name))}
+function render(){
+  const list=sorted();
+  let got=0,max=0,fee=0,open=0;
+  for(const c of list){got+=gotYear(c);fee+=+c.fee||0;for(const b of c.benefits||[]){max+=perYear(b);if(!used(c,b)&&b.period!=='four'&&(+b.amount||0)>0)open++}}
+  $('sGot').textContent=money(Math.round(got));$('sMax').textContent=money(Math.round(max));
+  $('sFee').textContent=money(fee);$('sOpen').textContent=open;
+  $('sGotL').textContent=`captured in ${new Date().getFullYear()}`;
+  if(mode==='loading')return;
+  if(!list.length){
+    $('list').innerHTML=`<div class="empty"><h2>Add your first card</h2><p>Start from a preloaded card or build your own. There\u2019s no limit on how many.</p><div class="quick">${TEMPLATES.map(t=>`<button class="chip" data-tpl="${t.key}">${esc(t.name)}</button>`).join('')}<button class="chip" data-new="1">Custom card</button></div></div>`;
+    return;
+  }
+  const q=query.trim().toLowerCase();
+  const html=list.map(c=>{
+    const cardHit=!q||c.name.toLowerCase().includes(q);
+    const rows=(c.benefits||[]).filter(b=>{
+      const u=used(c,b);
+      if(filter==='open'&&u)return false;
+      if(filter==='exp'&&!level(b,c))return false;
+      if(filter==='used'&&!u)return false;
+      return cardHit||b.name.toLowerCase().includes(q)||(b.note||'').toLowerCase().includes(q);
+    });
+    if(!rows.length&&(q||filter!=='all'))return'';
+    const g=gotYear(c),m=(c.benefits||[]).reduce((s,b)=>s+perYear(b),0);
+    const pct=m?Math.min(100,g/m*100):0;
+    const lv=(c.benefits||[]).map(b=>level(b,c)),nu=lv.filter(x=>x==='urgent').length,ns=lv.filter(x=>x==='soon').length;
+    const badge=nu?`<span class="badge">${nu} expiring this week</span>`:ns?`<span class="badge soon">${ns} expiring soon</span>`:'';
+    const needAnniv=!c.anniv&&(c.benefits||[]).some(b=>b.period==='cardyear');
+    const sw=SWATCH[colorOf(c)];
+    const mono=(c.name.match(/\b[A-Za-z0-9]/g)||[]).slice(0,3).join('').toUpperCase();
+    return`<section class="card${shut[c.id]?' shut':''}" data-id="${esc(c.id)}" style="--c1:${sw[0]};--c2:${sw[1]};--fc:${sw[2]}">
+<header><button class="face tog" aria-label="Show or hide ${esc(c.name)}"><i>${esc(mono)}</i></button>
+<div class="ttl"><h2><button class="tog" aria-expanded="${!shut[c.id]}">${esc(c.name)}</button></h2>
+<span class="meta"><b>${money(Math.round(g))}</b> of ${money(Math.round(m))} this year${+c.fee?` · ${money(c.fee)} fee`:''}</span>${badge}</div>
+<div class="side"><div class="ring" style="--p:${pct.toFixed(1)}" title="${Math.round(pct)}% captured"><b>${Math.round(pct)}%</b></div><button class="edit">Edit</button></div></header>
+<ul>${needAnniv?`<li class="none">Set this card\u2019s anniversary month in Edit so card-year credits reset at the right time.</li>`:''}${rows.map(b=>{
+  const u=used(c,b),r=resetText(b,c),k=key(b,c),a=amtFor(b,k),l=level(b,c);
+  const tag=l==='urgent'?'<span class="tag">Use now</span>':l==='soon'?'<span class="tag">Soon</span>':'';
+  return`<li class="b${u?' used':''}${l?' '+l:''}"><label><input type="checkbox" data-b="${esc(b.id)}"${u?' checked':''}>
+<span class="bn">${esc(b.name)}${b.note?`<small>${esc(b.note)}</small>`:''}</span>
+<span class="amt">${a?money(a):'\u2014'}</span>
+<span class="per">${tag}${esc(r)}</span></label></li>`}).join('')||`<li class="none">No credits match.</li>`}</ul></section>`;
+  }).join('');
+  $('list').innerHTML=html||`<p class="empty">Nothing matches.</p>`;
+}
+
+/* ---- saving ---- */
+const busy={},again={};
+function status(t){$('status').textContent=t||''}
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(cards))}catch(e){}}
+function plain(c){const o=JSON.parse(JSON.stringify(c));delete o.id;return o}
+async function persist(id){
+  if(mode!=='db'){saveLocal();return}
+  if(busy[id]){again[id]=1;return}
+  busy[id]=1;
+  try{
+    const ref=db.doc(base+'/'+id);
+    if(cards[id])await ref.set(plain(cards[id]));else await ref.delete();
+    status('');
+  }catch(e){status('Couldn\u2019t save that change. Check your connection and try again.')}
+  busy[id]=0;
+  if(again[id]){again[id]=0;persist(id)}
+}
+function put(c){cards[c.id]=c;render();persist(c.id)}
+function remove(id){delete cards[id];render();persist(id)}
+function useLocal(msg){
+  mode='local';
+  try{const s=JSON.parse(localStorage.getItem(LS)||'{}');if(s&&typeof s==='object')cards=s}catch(e){}
+  status(msg||'');render();
+}
+
+function fromTemplate(t){
+  const max=Math.max(0,...Object.values(cards).map(c=>c.order||0));
+  return{id:uid(),name:t.name,fee:t.fee,anniv:null,order:max+1,used:{},
+    benefits:t.benefits.map(([name,amount,period,note,dec])=>{const b={id:uid(),name,amount,period,note};if(dec)b.dec=dec;return b})};
+}
+
+/* ---- dialogs ---- */
+const dlg=$('dlg'),dIn=$('dlgIn');
+function show(html){dIn.innerHTML=html;if(!dlg.open){try{dlg.showModal()}catch(e){dlg.setAttribute('open','')}}}
+function close(){try{dlg.close()}catch(e){dlg.removeAttribute('open')}}
+function addDialog(){
+  show(`<div class="dh"><h2>Add a card</h2><button class="x" data-close aria-label="Close">\u00d7</button></div>
+<div class="db"><h3>Preloaded cards</h3><div class="tpl">${TEMPLATES.map(t=>`<button data-tpl="${t.key}">${esc(t.name)}<small>${t.benefits.length} benefits \u00b7 ${money(t.fee)} fee</small></button>`).join('')}</div>
+<div class="cust"><label>Or any other card<input id="cName" placeholder="e.g. Delta Reserve" autocomplete="off"></label>${canLook?'<button class="btn pri" id="cLook">Find benefits</button><button class="btn" id="cGo">Empty</button>':'<button class="btn pri" id="cGo">Create</button>'}</div>
+${canLook||!window.claude?.use?'':'<p class="hint">Want the app to look up a card\u2019s benefits for you? <button class="lnk" id="howLink">Here\u2019s how to turn on Find benefits.</button></p>'}
+${canLook?'<p class="hint">Find benefits searches the web for the card\u2019s current credits so you can review them before adding.</p>':''}</div>`);
+}
+
+/* ---- look up a card's benefits on the web ---- */
+let smp=null,canLook=false,found=null,lookAbort=null;
+(async()=>{let i=0;while(!window.claude?.use&&i++<30)await new Promise(r=>setTimeout(r,100));
+  try{smp=await window.claude?.use('sample');if(smp){const l=await smp.limits();canLook=!!l?.webSearch}}catch(e){smp=null;canLook=false}
+  $('howBtn').hidden=canLook||!window.claude?.use;})();
+function howDialog(){
+  show(`<div class="dh"><h2>Turn on Find benefits</h2><button class="x" data-close aria-label="Close">\u00d7</button></div>
+<div class="db"><p>Find benefits searches the web for a card\u2019s current credits. It runs on your own Claude account, so you need to be signed in to Claude to use it. You can start with a free account.</p>
+<ol class="steps">
+<li><b>Create a free Claude account.</b> Go to <a href="https://claude.ai" target="_blank" rel="noopener">claude.ai</a> and sign up with your email or Google account.</li>
+<li><b>Open Perk Patrol again while signed in.</b> Use the same link you were sent. On a phone, opening it in the Claude app keeps you signed in.</li>
+<li><b>Add a card.</b> Tap <b>+ Add card</b>, type the card\u2019s name under \u201cOr any other card\u201d and tap <b>Find benefits</b>.</li>
+<li><b>Allow it the first time.</b> Claude asks your permission before the first lookup. After that, each lookup takes up to a minute.</li>
+<li><b>Review and add.</b> Untick anything you don\u2019t want, check the amounts, and tap <b>Add card</b>.</li>
+</ol>
+<p class="hint">Lookups count toward your own Claude usage, and free accounts have lower limits, so if one fails, try again later. Signing in also saves your cards to your account, so they show up on all your devices, and turns on calendar reminders.</p>
+<p class="hint">Copy these steps to send to someone:</p>
+<div class="btns"><button class="btn" id="howCopy">Copy instructions</button><button class="btn pri" data-close>Got it</button></div></div>`);
+}
+const HOW_TEXT='How to turn on Find benefits in Credit Card Perk Patrol:\n1. Create a free Claude account at https://claude.ai\n2. Open the Perk Patrol link again while signed in (on a phone, the Claude app keeps you signed in).\n3. Tap + Add card, type the card name under "Or any other card" and tap Find benefits.\n4. Allow it when Claude asks the first time.\n5. Review the list, untick anything you don\'t want, and tap Add card.';
+$('howBtn').addEventListener('click',howDialog);
+const PERIODS=Object.keys(PER);
+function clean(v,typed){
+  const s=(x,n)=>String(x??'').replace(/\s+/g,' ').trim().slice(0,n);
+  const out={name:s(v?.name,80)||typed,fee:Math.max(0,+v?.fee||0),caveat:s(v?.caveat,240),benefits:[],sources:[]};
+  for(const b of Array.isArray(v?.benefits)?v.benefits.slice(0,30):[]){
+    const name=s(b?.name,80);if(!name)continue;
+    out.benefits.push({name,amount:Math.max(0,Math.round((+b?.amount||0)*100)/100),period:PERIODS.includes(b?.period)?b.period:'year',note:s(b?.note,140)});
+  }
+  for(const x of Array.isArray(v?.sources)?v.sources.slice(0,6):[]){const u=s(x?.url,500);if(/^https:\/\//i.test(u))out.sources.push({url:u,title:s(x?.title,120)||u})}
+  return out;
+}
+async function lookUp(typed){
+  lookAbort=new AbortController();
+  show(`<div class="dh"><h2>Finding benefits</h2><button class="x" data-close aria-label="Close">\u00d7</button></div>
+<div class="db"><p class="busy">Searching the web for the current credits on <b>${esc(typed)}</b>. This can take up to a minute.</p><div class="btns"><button class="btn" id="lkBack">Cancel</button></div></div>`);
+  const today=new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
+  const prompt=`Today is ${today}. Search the web for the CURRENT benefits of this U.S. credit card: "${typed}". Use the issuer's site and recent reviews; prefer the newest information.
+Return JSON only, in this shape:
+{"name":"official card name","fee":annual fee in dollars as a number,"benefits":[{"name":"short name","amount":dollars per reset period as a number (0 if it is not a dollar amount, e.g. a free night or a companion ticket),"period":"month"|"quarter"|"half"|"year"|"cardyear"|"four"|"once","note":"how to use it or the main condition, under 90 characters"}],"sources":[{"title":"page title","url":"https://..."}],"caveat":"one short sentence on anything uncertain, or empty"}
+Rules: include only benefits that get used up and come back, such as statement credits, travel or dining credits, flight vouchers, free night certificates, companion certificates, and membership credits like Global Entry. Leave out earning rates, welcome bonuses, lounge access, elite status, insurance and protections. "half" means Jan-Jun and Jul-Dec; "year" means calendar year; "cardyear" means it resets on the account anniversary; "four" means every four years. If a monthly credit has a different December amount, mention it in the note. If you cannot identify the card, return {"name":"","benefits":[],"sources":[],"caveat":"Card not found"}.`;
+  try{
+    const v=await smp.json(prompt,{webSearch:true,signal:lookAbort.signal,modelTier:'default',cache:false});
+    found=clean(v,typed);
+    if(!found.benefits.length)return lookFail(found.caveat||'No trackable credits were found for that card.',typed);
+    review();
+  }catch(e){
+    if(e?.name==='AbortError')return;
+    lookFail(e?.code==='rate_limited'?'Too many lookups right now. Try again in a little while.':e?.code==='not_granted'?'Looking up benefits wasn\u2019t allowed.':'Couldn\u2019t look that card up.',typed);
+  }
+}
+function lookFail(msg,typed){
+  found={name:typed,fee:0,benefits:[],sources:[],caveat:''};
+  show(`<div class="dh"><h2>Find benefits</h2><button class="x" data-close aria-label="Close">\u00d7</button></div>
+<div class="db"><p>${esc(msg)}</p><p class="hint">You can add the card empty and type in its benefits yourself.</p><div class="btns"><button class="btn" id="lkBack">Back</button><button class="btn pri" id="lkEmpty">Add empty card</button></div></div>`);
+}
+function review(){
+  const f=found;
+  show(`<div class="dh"><h2>Review benefits</h2><button class="x" data-close aria-label="Close">\u00d7</button></div>
+<div class="db"><div class="f"><label>Card name<input id="rName" value="${esc(f.name)}"></label><label>Annual fee<input id="rFee" inputmode="decimal" value="${esc(f.fee||'')}"></label></div>
+<h3>Found ${f.benefits.length} benefit${f.benefits.length>1?'s':''}. Untick any you don\u2019t want.</h3>
+<ul class="rv">${f.benefits.map((b,i)=>`<li><label><input type="checkbox" data-ri="${i}" checked><span><b>${esc(b.name)}</b> \u00b7 ${b.amount?money(b.amount)+' ':''}${esc(PER[b.period].toLowerCase())}${b.note?`<small>${esc(b.note)}</small>`:''}</span></label></li>`).join('')}</ul>
+${f.caveat?`<p class="hint">${esc(f.caveat)}</p>`:''}
+${f.sources.length?`<p class="hint">Sources: ${f.sources.map(s=>`<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>`).join(' \u00b7 ')}</p>`:''}
+<p class="hint">Found by a web search, so double-check amounts. You can change anything later with Edit.</p>
+<div class="btns"><button class="btn" id="lkBack">Back</button><button class="btn pri" id="lkAdd">Add card</button></div></div>`);
+}
+function editDialog(id){
+  const c=cards[id];if(!c)return;
+  const per=v=>Object.entries(PER).map(([k,l])=>`<option value="${k}"${k===v?' selected':''}>${l}</option>`).join('');
+  const row=b=>`<div class="br" data-bid="${esc(b.id||'')}" data-dec="${esc(b.dec||'')}">
+<input class="nm" aria-label="Benefit name" placeholder="Benefit name" value="${esc(b.name||'')}">
+<input class="am" aria-label="Amount per period" inputmode="decimal" placeholder="$" value="${esc(b.amount??'')}">
+<select class="pd" aria-label="How often it resets">${per(b.period||'year')}</select>
+<button class="del" aria-label="Remove benefit">\u00d7</button>
+<input class="note" aria-label="Note" placeholder="Note (optional)" value="${esc(b.note||'')}"></div>`;
+  show(`<div class="dh"><h2>Edit card</h2><button class="x" data-close aria-label="Close">\u00d7</button></div>
+<div class="db" data-edit="${esc(id)}">
+<div class="f"><label>Card name<input id="eName" value="${esc(c.name)}"></label>
+<label>Annual fee<input id="eFee" inputmode="decimal" value="${esc(c.fee??'')}"></label>
+<label>Anniversary month<select id="eAnn"><option value="">Not set</option>${MON.map((m,i)=>`<option value="${i+1}"${c.anniv===i+1?' selected':''}>${m}</option>`).join('')}</select></label></div>
+<h3>Card color</h3><div class="sws" role="radiogroup" aria-label="Card color">${SWKEYS.map(k=>`<button type="button" class="swb" role="radio" data-sw="${k}" aria-checked="${colorOf(c)===k}" aria-label="${k}" style="background:linear-gradient(135deg,${SWATCH[k][0]},${SWATCH[k][1]})"></button>`).join('')}</div>
+<h3>Benefits <span class="meta">(amount is per reset period)</span></h3>
+<div id="rows">${(c.benefits||[]).map(row).join('')}</div>
+<button class="btn" id="addRow">+ Add benefit</button>
+<div class="btns"><button class="btn dang" id="delCard">Delete card</button><span><button class="btn" data-close>Cancel</button> <button class="btn pri" id="saveCard">Save</button></span></div></div>`);
+  dIn._row=row;
+}
+function saveEdit(){
+  const box=dIn.querySelector('[data-edit]');const id=box.dataset.edit;const c=cards[id];if(!c)return close();
+  const benefits=[...dIn.querySelectorAll('.br')].map(r=>{
+    const name=r.querySelector('.nm').value.trim();if(!name)return null;
+    const b={id:r.dataset.bid||uid(),name,amount:parseFloat(r.querySelector('.am').value.replace(/[$,]/g,''))||0,period:r.querySelector('.pd').value,note:r.querySelector('.note').value.trim()};
+    if(r.dataset.dec&&b.period==='month')b.dec=+r.dataset.dec;
+    return b;
+  }).filter(Boolean);
+  const keep=new Set(benefits.map(b=>b.id)),usedMap={};
+  for(const k in c.used||{})if(keep.has(k))usedMap[k]=c.used[k];
+  const swSel=dIn.querySelector('.swb[aria-checked=true]');
+  put({...c,color:swSel?swSel.dataset.sw:colorOf(c),name:$('eName').value.trim()||c.name,fee:parseFloat($('eFee').value.replace(/[$,]/g,''))||0,anniv:+$('eAnn').value||null,benefits,used:usedMap});
+  close();
+}
+
+/* ---- events ---- */
+$('addBtn').addEventListener('click',addDialog);
+
+
+/* ---- calendar reminders (.ics) ---- */
+const ymd=d=>`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
+const icsText=s=>String(s).replace(/\\/g,'\\\\').replace(/[,;]/g,m=>'\\'+m).replace(/\r?\n/g,'\\n');
+const fold=l=>{let o='';while(l.length>74){o+=l.slice(0,74)+'\r\n ';l=l.slice(74)}return o+l};
+function buildIcs(){
+  const t0=new Date();t0.setHours(0,0,0,0);
+  const stamp=new Date().toISOString().replace(/[-:]|\.\d+/g,'');
+  const ev=[];
+  for(const c of sorted())for(const b of c.benefits||[]){
+    if(!['month','quarter','half','year','cardyear'].includes(b.period)||!(+b.amount>0))continue;
+    const n=b.period==='month'?3:7;
+    let r=resetAt(b,c),rem=new Date(r.getFullYear(),r.getMonth(),r.getDate()-n);
+    if(rem<t0){r=resetAt(b,c,r);rem=new Date(r.getFullYear(),r.getMonth(),r.getDate()-n)}
+    const rule={month:'FREQ=MONTHLY',quarter:'FREQ=MONTHLY;INTERVAL=3',half:'FREQ=MONTHLY;INTERVAL=6'}[b.period]||`FREQ=YEARLY;BYMONTH=${rem.getMonth()+1}`;
+    const end=new Date(rem);end.setDate(end.getDate()+1);
+    ev.push(['BEGIN:VEVENT',`UID:${b.id}-${c.id}@card-benefits`,`DTSTAMP:${stamp}`,
+      `DTSTART;VALUE=DATE:${ymd(rem)}`,`DTEND;VALUE=DATE:${ymd(end)}`,`RRULE:${rule};BYMONTHDAY=-${n}`,
+      `SUMMARY:${icsText(`Use ${c.name}: ${b.name} (${money(b.amount)})`)}`,
+      `DESCRIPTION:${icsText(`${PER[b.period]} credit resets in ${n} days.${b.note?' '+b.note+'.':''} Skip this if you already used it.`)}`,
+      'TRANSP:TRANSPARENT','BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${icsText(`${b.name} credit expires soon`)}`,'TRIGGER:PT9H','END:VALARM','END:VEVENT']);
+  }
+  return{count:ev.length,text:['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Credit Card Perk Patrol//EN','CALSCALE:GREGORIAN','X-WR-CALNAME:Perk Patrol',...ev.flat(),'END:VCALENDAR'].map(fold).join('\r\n')+'\r\n'};
+}
+let dl=null;
+(async()=>{let i=0;while(!window.claude?.use&&i++<30)await new Promise(r=>setTimeout(r,100));
+  try{dl=await window.claude?.use('downloads')}catch(e){}
+  if(dl||!window.claude?.use)$('calBtn').hidden=false})();
+$('calBtn').addEventListener('click',async()=>{
+  const {count,text}=buildIcs();
+  if(!count){status('Add a card with credits first.');return}
+  if(!dl){
+    const url=URL.createObjectURL(new Blob([text],{type:'text/calendar'}));
+    const a=document.createElement('a');a.href=url;a.download='perk-patrol-reminders.ics';document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),4000);
+    status(`Saved ${count} repeating reminders. Open the file to add them to your calendar.`);return;
+  }
+  try{await dl.save({filename:'perk-patrol-reminders.ics',data:text});
+    status(`Saved ${count} repeating reminders. Open the file to add them to your calendar.`)}
+  catch(e){status('The calendar file wasn\u2019t saved.')}
+});
+/* refresh colours if the page stays open past midnight */
+setInterval(()=>{if(mode!=='loading')render()},6e5);
+$('q').addEventListener('input',e=>{query=e.target.value;render()});
+document.querySelectorAll('[data-f]').forEach(b=>b.addEventListener('click',()=>{
+  filter=b.dataset.f;document.querySelectorAll('[data-f]').forEach(x=>x.setAttribute('aria-pressed',x===b));render()}));
+$('list').addEventListener('change',e=>{
+  const cb=e.target.closest('input[data-b]');if(!cb)return;
+  const id=cb.closest('.card').dataset.id,c=cards[id];if(!c)return;
+  const b=c.benefits.find(x=>x.id===cb.dataset.b);if(!b)return;
+  const k=key(b,c),u={...(c.used||{})},m={...(u[b.id]||{})};
+  if(cb.checked)m[k]=1;else delete m[k];
+  u[b.id]=m;put({...c,used:u});
+});
+$('list').addEventListener('click',e=>{
+  const t=e.target;
+  if(t.closest('.tog')){const id=t.closest('.card').dataset.id;shut[id]=!shut[id];render();return}
+  if(t.closest('.edit')){editDialog(t.closest('.card').dataset.id);return}
+  const tp=t.closest('[data-tpl]');if(tp){const tt=TEMPLATES.find(x=>x.key===tp.dataset.tpl);if(tt)put(fromTemplate(tt));return}
+  if(t.closest('[data-new]'))addDialog();
+});
+dIn.addEventListener('click',e=>{
+  const t=e.target;
+  if(t.closest('[data-close]'))return close();
+  const tp=t.closest('[data-tpl]');
+  if(tp){const tt=TEMPLATES.find(x=>x.key===tp.dataset.tpl);if(tt){const c=fromTemplate(tt);put(c);close();if(c.benefits.some(b=>b.period==='cardyear'))editDialog(c.id)}return}
+  if(t.id==='howLink'){howDialog();return}
+  if(t.id==='howCopy'){navigator.clipboard?.writeText(HOW_TEXT).then(()=>{t.textContent='Copied'},()=>{t.textContent='Couldn\u2019t copy'});return}
+  if(t.id==='cLook'){const n=$('cName').value.trim();if(!n){$('cName').focus();return}lookUp(n);return}
+  if(t.id==='lkBack'){lookAbort?.abort();addDialog();return}
+  if(t.id==='lkEmpty'||t.id==='lkAdd'){
+    const keep=t.id==='lkAdd'?found.benefits.filter((b,i)=>dIn.querySelector(`[data-ri="${i}"]`)?.checked):[];
+    const name=(t.id==='lkAdd'?$('rName').value.trim():'')||found.name;
+    const fee=t.id==='lkAdd'?parseFloat($('rFee').value.replace(/[$,]/g,''))||0:0;
+    const c=fromTemplate({name,fee,benefits:keep.map(b=>[b.name,b.amount,b.period,b.note])});
+    put(c);
+    if(!keep.length||keep.some(b=>b.period==='cardyear'))editDialog(c.id);else close();
+    return;
+  }
+  if(t.id==='cGo'){const n=$('cName').value.trim();if(!n){$('cName').focus();return}
+    const c=fromTemplate({name:n,fee:0,benefits:[]});put(c);editDialog(c.id);return}
+  if(t.id==='addRow'){$('rows').insertAdjacentHTML('beforeend',dIn._row({}));$('rows').lastElementChild.querySelector('.nm').focus();return}
+  if(t.closest('.del')){t.closest('.br').remove();return}
+  const sb=t.closest('.swb');if(sb){dIn.querySelectorAll('.swb').forEach(x=>x.setAttribute('aria-checked',x===sb));return}
+  if(t.id==='saveCard')return saveEdit();
+  if(t.id==='delCard'){
+    if(t.dataset.sure){remove(dIn.querySelector('[data-edit]').dataset.edit);close()}
+    else{t.dataset.sure=1;t.textContent='Tap again to delete'}
+  }
+});
+dIn.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='cName'){e.preventDefault();($('cLook')||$('cGo')).click()}});
+dlg.addEventListener('close',()=>lookAbort?.abort());
+dlg.addEventListener('click',e=>{if(e.target===dlg)close()});
+
+/* ---- start: private per-person storage ---- */
+render();
+(async()=>{
+  const timer=setTimeout(()=>{if(mode==='loading')useLocal('Couldn\u2019t reach your saved cards, so changes are kept in this browser for now.')},10000);
+  try{
+    let tries=0;while(!window.claude?.use&&tries++<30)await new Promise(r=>setTimeout(r,100));
+    if(!window.claude?.use){clearTimeout(timer);return useLocal('Saving in this browser only.')}
+    const [d,u]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);
+    if(!d||!u){clearTimeout(timer);return useLocal('Sign in to keep your cards in sync. For now they\u2019re saved in this browser.')}
+    const me=await u.id(),owner=!!(await u.isOwner().catch(()=>false));db=d;
+    /* the owner's list lives in "cards" so the daily push check can read it; everyone else gets a private list */
+    base=owner?'cards':'data/users/'+me;
+    $('pushNote').hidden=!owner;
+    if(owner)try{
+      const [oldS,newS]=await Promise.all([d.collection('data/users/'+me).get(),d.collection(base).get()]);
+      if(oldS.docs.length&&!newS.metadata?.fromCache){
+        const have=new Set(newS.docs.map(x=>x.id));
+        for(const x of oldS.docs){
+          if(!have.has(x.id))await d.doc(base+'/'+x.id).set(x.data());
+          await d.doc('data/users/'+me+'/'+x.id).delete();
+        }
+      }
+    }catch(e){}
+    d.collection(base).onSnapshot(s=>{
+      clearTimeout(timer);
+      if(mode==='local')return;
+      const next={};
+      for(const x of s.docs){const id=x.id;next[id]=busy[id]&&cards[id]?cards[id]:{...x.data(),id}}
+      for(const id in busy)if(busy[id]&&cards[id]&&!next[id])next[id]=cards[id];
+      cards=next;mode='db';render();
+    },()=>{clearTimeout(timer);if(mode==='loading')useLocal('Couldn\u2019t load your saved cards, so changes are kept in this browser for now.')});
+  }catch(e){clearTimeout(timer);if(mode==='loading')useLocal('Saving in this browser only.')}
+})();
+}
+</script>
+</body>
+</html>
