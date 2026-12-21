@@ -1,6 +1,6 @@
 {
   "name": "Credit Card Perk Patrol",
-  "short_name": "Credit Card Perk Patrol",
+  "short_name": "Perk Patrol",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#e9eef5",
