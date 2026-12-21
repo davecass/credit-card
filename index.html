@@ -161,6 +161,10 @@ dialog::backdrop{background:#0008}
 .busy::before{content:"";display:inline-block;width:14px;height:14px;margin-inline-end:8px;border:2px solid var(--line);border-top-color:var(--good);border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px}
 @keyframes spin{to{transform:rotate(1turn)}}
 .rv{list-style:none;margin:0;padding:0}
+.dots{display:flex;gap:6px;margin-bottom:10px}.dots i{width:28px;height:5px;border-radius:3px;background:var(--line)}.dots i.done{background:color-mix(in srgb,var(--good) 45%,var(--line))}.dots i.on{background:var(--good)}
+.code{max-height:260px;overflow:auto;background:#0f1b2d;color:#e6eefc;font:12px/1.45 ui-monospace,Menlo,monospace;padding:12px;border-radius:8px;white-space:pre}
+details summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:32px}
+.db code{background:color-mix(in srgb,var(--good) 10%,transparent);padding:1px 5px;border-radius:4px;font-size:.92em;overflow-wrap:anywhere}
 .rv label{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:start;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
 .rv input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--good)}
 .rv small{display:block;color:var(--mute);font-size:13px}
@@ -172,6 +176,68 @@ dialog,.db input,.db select{font-family:var(--font)}
 </style>
 <dialog id="dlg"><div id="dlgIn"></div></dialog>
 
+<script type="text/plain" id="workerSrc">
+// Perk Patrol lookup helper — a Cloudflare Worker.
+// It keeps your Claude API key private and only answers "what are this card's benefits?".
+// Settings (Worker → Settings → Variables and Secrets):
+//   ANTHROPIC_API_KEY  (Secret, required)  your key from console.anthropic.com
+//   APP_PASSCODE       (Secret, recommended) a passcode you also type into the app
+//   ALLOWED_ORIGIN     (Text, optional)  e.g. https://davecass.github.io
+export default {
+  async fetch(request, env) {
+    const cors = {
+      'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN || '*',
+      'Access-Control-Allow-Methods': 'POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'content-type, x-app-key',
+      'Access-Control-Max-Age': '86400'
+    };
+    const reply = (obj, status = 200) =>
+      new Response(JSON.stringify(obj), { status, headers: { ...cors, 'content-type': 'application/json' } });
+
+    if (request.method === 'OPTIONS') return new Response(null, { headers: cors });
+    if (request.method !== 'POST') return reply({ error: 'Perk Patrol helper is running. Use the app to connect.' }, 405);
+    if (!env.ANTHROPIC_API_KEY) return reply({ error: 'ANTHROPIC_API_KEY is not set on the Worker.' }, 500);
+    if (env.APP_PASSCODE && request.headers.get('x-app-key') !== env.APP_PASSCODE)
+      return reply({ error: 'Wrong passcode.' }, 401);
+
+    let body;
+    try { body = await request.json(); } catch { return reply({ error: 'Bad request.' }, 400); }
+    if (body.ping) return reply({ ok: true, passcode: !!env.APP_PASSCODE });
+
+    const card = String(body.card || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+    if (!card) return reply({ error: 'Missing card name.' }, 400);
+
+    const today = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'America/New_York' });
+    const prompt = `Today is ${today}. Search the web for the CURRENT benefits of this U.S. credit card: "${card}". Use the issuer's site and recent reviews; prefer the newest information.
+Return JSON only, in this shape:
+{"name":"official card name","fee":annual fee in dollars as a number,"benefits":[{"name":"short name","amount":dollars per reset period as a number (0 if it is not a dollar amount, e.g. a free night or a companion ticket),"period":"month"|"quarter"|"half"|"year"|"cardyear"|"four"|"once","note":"how to use it or the main condition, under 90 characters"}],"sources":[{"title":"page title","url":"https://..."}],"caveat":"one short sentence on anything uncertain, or empty"}
+Rules: include only benefits that get used up and come back, such as statement credits, travel or dining credits, flight vouchers, free night certificates, companion certificates, and membership credits like Global Entry. Leave out earning rates, welcome bonuses, lounge access, elite status, insurance and protections. "half" means Jan-Jun and Jul-Dec; "year" means calendar year; "cardyear" means it resets on the account anniversary; "four" means every four years. If a monthly credit has a different December amount, mention it in the note. If you cannot identify the card, return {"name":"","benefits":[],"sources":[],"caveat":"Card not found"}.`;
+
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'x-api-key': env.ANTHROPIC_API_KEY,
+        'anthropic-version': '2023-06-01',
+        'content-type': 'application/json'
+      },
+      body: JSON.stringify({
+        model: env.MODEL || 'claude-sonnet-5-5',
+        max_tokens: 4000,
+        tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: 5 }],
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) return reply({ error: j?.error?.message || `Claude API error (${r.status}).` }, 502);
+
+    const text = (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
+    const s = text.indexOf('{'), e = text.lastIndexOf('}');
+    if (s < 0 || e < s) return reply({ error: 'No result came back. Try again.' }, 502);
+    try { return reply({ ok: true, data: JSON.parse(text.slice(s, e + 1)) }); }
+    catch { return reply({ error: 'Could not read the result. Try again.' }, 502); }
+  }
+};
+</script>
 <script>
 {
 const TEMPLATES=[
@@ -373,15 +439,83 @@ function addDialog(){
   show(`<div class="dh"><h2>Add a card</h2><button class="x" data-close aria-label="Close">\u00d7</button></div>
 <div class="db"><h3>Preloaded cards</h3><div class="tpl">${TEMPLATES.map(t=>`<button data-tpl="${t.key}">${esc(t.name)}<small>${t.benefits.length} benefits \u00b7 ${money(t.fee)} fee</small></button>`).join('')}</div>
 <div class="cust"><label>Or any other card<input id="cName" placeholder="e.g. Delta Reserve" autocomplete="off"></label>${canLook?'<button class="btn pri" id="cLook">Find benefits</button><button class="btn" id="cGo">Empty</button>':'<button class="btn pri" id="cGo">Create</button>'}</div>
-${canLook||!window.claude?.use?'':'<p class="hint">Want the app to look up a card\u2019s benefits for you? <button class="lnk" id="howLink">Here\u2019s how to turn on Find benefits.</button></p>'}
+${canLook?'':'<p class="hint">Want the app to look up a card\u2019s benefits for you? <button class="lnk" id="howLink">Here\u2019s how to turn on Find benefits.</button></p>'}
 ${canLook?'<p class="hint">Find benefits searches the web for the card\u2019s current credits so you can review them before adding.</p>':''}</div>`);
 }
 
+
+/* ---- standalone setup wizard: Cloudflare Worker + Claude API ---- */
+const SITE=location.origin;
+const STEPS=[
+ {t:'What you\u2019re setting up',b:`<p>Find benefits needs a small private helper that holds your Claude API key and does the web search. You\u2019ll set it up once, for free, in about 15 minutes:</p>
+<ol class="steps"><li>Get a Claude API key (pay per lookup).</li><li>Make a free Cloudflare account.</li><li>Paste the helper code into Cloudflare.</li><li>Add your key and a passcode.</li><li>Connect this app and test it.</li></ol>
+<p class="hint">Your key never goes into this page or GitHub, only into Cloudflare. Each lookup costs a few cents or less on your API account.</p>`},
+ {t:'Step 1 \u00b7 Get a Claude API key',b:`<ol class="steps">
+<li>Go to <a href="https://console.anthropic.com" target="_blank" rel="noopener">console.anthropic.com</a> and sign up. This is separate from a Claude subscription.</li>
+<li>Open <b>Billing</b>, add a payment method and a small amount of credit, such as $5.</li>
+<li>Under <b>Limits</b>, set a monthly spend limit, such as $5, so costs can\u2019t run away.</li>
+<li>Open <b>API keys</b>, choose <b>Create key</b>, name it \u201cPerk Patrol\u201d and copy it. It starts with <code>sk-ant-</code> and is shown only once, so keep it somewhere safe for Step 4.</li>
+<li>If your console has a <b>web search</b> setting under Settings or Privacy, make sure it\u2019s turned on.</li></ol>`},
+ {t:'Step 2 \u00b7 Make a Cloudflare account',b:`<ol class="steps">
+<li>Go to <a href="https://dash.cloudflare.com/sign-up" target="_blank" rel="noopener">dash.cloudflare.com/sign-up</a> and create a free account.</li>
+<li>Verify your email if asked. You don\u2019t need a domain or a paid plan.</li></ol>`},
+ {t:'Step 3 \u00b7 Create the helper',b:`<ol class="steps">
+<li>In Cloudflare, open <b>Workers &amp; Pages</b> (under Compute) and choose <b>Create</b>.</li>
+<li>Pick <b>Start with Hello World</b>, name it <code>perk-patrol</code>, and choose <b>Deploy</b>.</li>
+<li>Choose <b>Edit code</b>. Delete everything in the editor, paste the code below, then choose <b>Deploy</b>.</li></ol>
+<div class="btns" style="margin:4px 0 8px"><button class="btn pri" id="wzCopyCode">Copy helper code</button></div>
+<details><summary>Show the code</summary><pre class="code" id="wzCode"></pre></details>`},
+ {t:'Step 4 \u00b7 Add your key and a passcode',b:`<ol class="steps">
+<li>Go back to the <code>perk-patrol</code> Worker and open <b>Settings \u2192 Variables and Secrets</b>.</li>
+<li>Choose <b>Add</b>, type <b>Secret</b>, name <code>ANTHROPIC_API_KEY</code>, and paste your API key as the value.</li>
+<li>Add another <b>Secret</b> named <code>APP_PASSCODE</code>. Make up any passcode, like a short phrase. You\u2019ll type it into this app in the next step.</li>
+<li>Add a <b>Text</b> variable named <code>ALLOWED_ORIGIN</code> with the value <code>${SITE}</code> <button class="lnk" id="wzCopyOrigin">copy</button>. This lets only your site use the helper.</li>
+<li>Choose <b>Deploy</b> to save.</li></ol>
+<p class="hint">Your Worker\u2019s address is on its overview page, like <code>https://perk-patrol.yourname.workers.dev</code>. Copy it for the next step.</p>`},
+ {t:'Step 5 \u00b7 Connect this app',b:`<div class="f" style="grid-template-columns:1fr"><label>Worker address<input id="wzUrl" placeholder="https://perk-patrol.yourname.workers.dev" autocomplete="off"></label>
+<label>Passcode<input id="wzPass" type="text" autocomplete="off" placeholder="The APP_PASSCODE you chose"></label></div>
+<div class="btns" style="justify-content:flex-start"><button class="btn pri" id="wzTest">Test and save</button><button class="btn dang" id="wzOff" hidden>Disconnect</button></div>
+<p class="hint" id="wzMsg" aria-live="polite"></p>`}
+];
+let wzStep=0;
+function setupDialog(n){
+  wzStep=Math.max(0,Math.min(STEPS.length-1,n));
+  const s=STEPS[wzStep],last=wzStep===STEPS.length-1;
+  show(`<div class="dh"><h2>${s.t}</h2><button class="x" data-close aria-label="Close">\u00d7</button></div>
+<div class="db"><div class="dots">${STEPS.map((_,i)=>`<i class="${i===wzStep?'on':i<wzStep?'done':''}"></i>`).join('')}</div>${s.b}
+<div class="btns"><button class="btn" id="wzBack"${wzStep?'':' hidden'}>Back</button><span></span>${last?'':'<button class="btn pri" id="wzNext">Next</button>'}</div></div>`);
+  const code=$('wzCode');if(code)code.textContent=$('workerSrc').textContent.trim();
+  if(last){const c=loadCfg();if(c){$('wzUrl').value=c.url;$('wzPass').value=c.code||'';$('wzOff').hidden=false;$('wzMsg').textContent='Connected. Find benefits is on.'}}
+}
+async function copyText(t,btn,label){try{await navigator.clipboard.writeText(t);btn.textContent='Copied'}catch(e){btn.textContent='Couldn\u2019t copy'}setTimeout(()=>btn.textContent=label,1800)}
+async function wzTest(btn){
+  const msg=$('wzMsg');let url=$('wzUrl').value.trim().replace(/\/+$/,'');const code=$('wzPass').value.trim();
+  if(!url){msg.textContent='Paste your Worker address first.';$('wzUrl').focus();return}
+  if(!/^https?:\/\//i.test(url))url='https://'+url;
+  if(!/^https:\/\//i.test(url)){msg.textContent='The address should start with https://';return}
+  btn.disabled=true;msg.textContent='Testing\u2026';
+  try{
+    const r=await fetch(url,{method:'POST',headers:{'content-type':'application/json','x-app-key':code},body:JSON.stringify({ping:true})});
+    const j=await r.json().catch(()=>({}));
+    if(r.status===401)msg.textContent='The helper answered, but the passcode doesn\u2019t match APP_PASSCODE.';
+    else if(!r.ok||!j.ok)msg.textContent='The helper answered with a problem: '+String(j.error||r.status).slice(0,160);
+    else{
+      wcfg={url,code};saveCfg(wcfg);canLook=true;$('howBtn').textContent='Find benefits settings';$('wzOff').hidden=false;
+      msg.textContent=j.passcode?'Connected! Find benefits is on. Try it from + Add card.':'Connected, but APP_PASSCODE isn\u2019t set, so anyone who finds the address could use your key. Add it in Step 4.';
+    }
+  }catch(e){msg.textContent='Couldn\u2019t reach that address. Check it\u2019s the Worker\u2019s address, that you chose Deploy, and that ALLOWED_ORIGIN is exactly '+SITE+'.'}
+  btn.disabled=false;
+}
 /* ---- look up a card's benefits on the web ---- */
-let smp=null,canLook=false,found=null,lookAbort=null;
+let smp=null,canLook=false,found=null,lookAbort=null,standalone=false,wcfg=null;
 (async()=>{let i=0;while(!window.claude?.use&&i++<30)await new Promise(r=>setTimeout(r,100));
+  if(!window.claude?.use){standalone=true;wcfg=loadCfg();canLook=!!wcfg;
+    $('howBtn').textContent=wcfg?'Find benefits settings':'Set up Find benefits';$('howBtn').hidden=false;return}
   try{smp=await window.claude?.use('sample');if(smp){const l=await smp.limits();canLook=!!l?.webSearch}}catch(e){smp=null;canLook=false}
-  $('howBtn').hidden=canLook||!window.claude?.use;})();
+  $('howBtn').hidden=canLook;})();
+const CFG='perkPatrol.worker';
+function loadCfg(){try{const c=JSON.parse(localStorage.getItem(CFG)||'null');return c&&/^https:\/\//.test(c.url)?c:null}catch(e){return null}}
+function saveCfg(c){try{c?localStorage.setItem(CFG,JSON.stringify(c)):localStorage.removeItem(CFG)}catch(e){}}
 function howDialog(){
   show(`<div class="dh"><h2>Turn on Find benefits</h2><button class="x" data-close aria-label="Close">\u00d7</button></div>
 <div class="db"><p>Find benefits searches the web for a card\u2019s current credits. It runs on your own Claude account, so you need to be signed in to Claude to use it. You can start with a free account.</p>
@@ -397,7 +531,7 @@ function howDialog(){
 <div class="btns"><button class="btn" id="howCopy">Copy instructions</button><button class="btn pri" data-close>Got it</button></div></div>`);
 }
 const HOW_TEXT='How to turn on Find benefits in Credit Card Perk Patrol:\n1. Create a free Claude account at https://claude.ai\n2. Open the Perk Patrol link again while signed in (on a phone, the Claude app keeps you signed in).\n3. Tap + Add card, type the card name under "Or any other card" and tap Find benefits.\n4. Allow it when Claude asks the first time.\n5. Review the list, untick anything you don\'t want, and tap Add card.';
-$('howBtn').addEventListener('click',howDialog);
+$('howBtn').addEventListener('click',()=>standalone?setupDialog(0):howDialog());
 const PERIODS=Object.keys(PER);
 function clean(v,typed){
   const s=(x,n)=>String(x??'').replace(/\s+/g,' ').trim().slice(0,n);
@@ -419,13 +553,19 @@ Return JSON only, in this shape:
 {"name":"official card name","fee":annual fee in dollars as a number,"benefits":[{"name":"short name","amount":dollars per reset period as a number (0 if it is not a dollar amount, e.g. a free night or a companion ticket),"period":"month"|"quarter"|"half"|"year"|"cardyear"|"four"|"once","note":"how to use it or the main condition, under 90 characters"}],"sources":[{"title":"page title","url":"https://..."}],"caveat":"one short sentence on anything uncertain, or empty"}
 Rules: include only benefits that get used up and come back, such as statement credits, travel or dining credits, flight vouchers, free night certificates, companion certificates, and membership credits like Global Entry. Leave out earning rates, welcome bonuses, lounge access, elite status, insurance and protections. "half" means Jan-Jun and Jul-Dec; "year" means calendar year; "cardyear" means it resets on the account anniversary; "four" means every four years. If a monthly credit has a different December amount, mention it in the note. If you cannot identify the card, return {"name":"","benefits":[],"sources":[],"caveat":"Card not found"}.`;
   try{
-    const v=await smp.json(prompt,{webSearch:true,signal:lookAbort.signal,modelTier:'default',cache:false});
+    let v;
+    if(standalone){
+      const r=await fetch(wcfg.url,{method:'POST',signal:lookAbort.signal,headers:{'content-type':'application/json','x-app-key':wcfg.code||''},body:JSON.stringify({card:typed})});
+      const j=await r.json().catch(()=>({}));
+      if(!r.ok||!j.ok)throw{code:r.status===401?'passcode':'worker',message:j.error||`Error ${r.status}`};
+      v=j.data;
+    }else v=await smp.json(prompt,{webSearch:true,signal:lookAbort.signal,modelTier:'default',cache:false});
     found=clean(v,typed);
     if(!found.benefits.length)return lookFail(found.caveat||'No trackable credits were found for that card.',typed);
     review();
   }catch(e){
     if(e?.name==='AbortError')return;
-    lookFail(e?.code==='rate_limited'?'Too many lookups right now. Try again in a little while.':e?.code==='not_granted'?'Looking up benefits wasn\u2019t allowed.':'Couldn\u2019t look that card up.',typed);
+    lookFail(e?.code==='passcode'?'Your helper rejected the passcode. Check it under Find benefits settings.':e?.code==='worker'?'Your lookup helper said: '+String(e.message).slice(0,160):e instanceof TypeError&&standalone?'Couldn\u2019t reach your lookup helper. Check the Worker address under Find benefits settings.':e?.code==='rate_limited'?'Too many lookups right now. Try again in a little while.':e?.code==='not_granted'?'Looking up benefits wasn\u2019t allowed.':'Couldn\u2019t look that card up.',typed);
   }
 }
 function lookFail(msg,typed){
@@ -549,7 +689,13 @@ dIn.addEventListener('click',e=>{
   if(t.closest('[data-close]'))return close();
   const tp=t.closest('[data-tpl]');
   if(tp){const tt=TEMPLATES.find(x=>x.key===tp.dataset.tpl);if(tt){const c=fromTemplate(tt);put(c);close();if(c.benefits.some(b=>b.period==='cardyear'))editDialog(c.id)}return}
-  if(t.id==='howLink'){howDialog();return}
+  if(t.id==='wzNext'){setupDialog(wzStep+1);return}
+  if(t.id==='wzBack'){setupDialog(wzStep-1);return}
+  if(t.id==='wzCopyCode'){copyText($('workerSrc').textContent.trim(),t,'Copy helper code');return}
+  if(t.id==='wzCopyOrigin'){copyText(SITE,t,'copy');return}
+  if(t.id==='wzTest'){wzTest(t);return}
+  if(t.id==='wzOff'){saveCfg(null);wcfg=null;canLook=false;$('howBtn').textContent='Set up Find benefits';$('wzMsg').textContent='Disconnected.';t.hidden=true;return}
+  if(t.id==='howLink'){standalone?setupDialog(0):howDialog();return}
   if(t.id==='howCopy'){navigator.clipboard?.writeText(HOW_TEXT).then(()=>{t.textContent='Copied'},()=>{t.textContent='Couldn\u2019t copy'});return}
   if(t.id==='cLook'){const n=$('cName').value.trim();if(!n){$('cName').focus();return}lookUp(n);return}
   if(t.id==='lkBack'){lookAbort?.abort();addDialog();return}
