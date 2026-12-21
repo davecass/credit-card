@@ -137,7 +137,8 @@ dialog::backdrop{background:#0008}
 .dh h2{font-size:24px}
 .x{background:none;border:0;font-size:26px;min-width:44px;min-height:44px}
 .db{padding:14px 16px}
-.tpl{display:grid;gap:8px}
+.tpl{display:grid;gap:8px;max-height:46vh;overflow:auto}
+.tpl button[hidden]{display:none}
 .tpl button{display:flex;justify-content:space-between;gap:10px;text-align:start;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:12px 14px;min-height:52px;font-weight:600}
 .tpl small{color:var(--mute);font-weight:400}
 .f{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
@@ -241,7 +242,8 @@ Rules: include only benefits that get used up and come back, such as statement c
 <script>
 {
 const TEMPLATES=[
- {key:'amex-plat',name:'Amex Platinum',fee:895,benefits:[
+ /* American Express */
+ {key:'amex-plat',name:'Amex Platinum',fee:895,color:'platinum',benefits:[
   ['Hotel credit (FHR / Hotel Collection)',300,'half','Prepaid stays booked through Amex Travel'],
   ['Resy dining',100,'quarter','Eligible U.S. Resy restaurants'],
   ['Digital entertainment',25,'month','Eligible streaming and news subscriptions'],
@@ -254,25 +256,117 @@ const TEMPLATES=[
   ['Oura Ring',200,'year','Oura Ring purchase'],
   ['Uber One',120,'year','Auto-renewing Uber One membership'],
   ['Global Entry / TSA PreCheck',120,'four','Application fee']]},
- {key:'amex-gold',name:'Amex Gold',fee:325,benefits:[
+ {key:'amex-gold',name:'Amex Gold',fee:325,color:'gold',benefits:[
   ['Uber Cash',10,'month','Add the card to your Uber account'],
   ['Dining credit',10,'month','Select dining partners'],
   ['Dunkin\u2019',7,'month','U.S. Dunkin\u2019 or app reload'],
   ['Resy dining',50,'half','Eligible Resy restaurants, also Tock']]},
- {key:'csr',name:'Chase Sapphire Reserve',fee:795,benefits:[
+ {key:'amex-bizplat',name:'Amex Business Platinum',fee:895,color:'platinum',benefits:[
+  ['Hotel credit (FHR / Hotel Collection)',300,'half','Prepaid stays booked through Amex Travel'],
+  ['Indeed',90,'quarter','Enroll; eligible Indeed purchases'],
+  ['ChatGPT Business',300,'year','Enroll; U.S. ChatGPT Business subscription'],
+  ['Adobe',250,'year','Enroll; after $600 in eligible Adobe spending'],
+  ['Airline incidental fees',200,'year','One airline you select'],
+  ['Hilton',50,'quarter','Enroll; purchases directly with Hilton'],
+  ['Dell',150,'year','Enroll; U.S. purchases directly with Dell'],
+  ['Wireless',10,'month','Enroll; U.S. wireless provider'],
+  ['CLEAR+',219,'year','CLEAR+ membership'],
+  ['Global Entry / TSA PreCheck',120,'four','Application fee']]},
+ {key:'amex-bizgold',name:'Amex Business Gold',fee:375,color:'gold',benefits:[
+  ['Flexible business credit',20,'month','Enroll; UPS, Grubhub and office supply stores'],
+  ['Walmart+ membership',12.95,'month','Monthly Walmart+ fee'],
+  ['ChatGPT Business',300,'year','Enroll; U.S. ChatGPT Business subscription']]},
+ {key:'amex-green',name:'Amex Classic Green',fee:150,color:'emerald',benefits:[
+  ['CLEAR+',219,'year','Enroll; CLEAR+ membership']]},
+ {key:'amex-bcp',name:'Amex Blue Cash Preferred',fee:95,color:'sky',benefits:[
+  ['Disney streaming',10,'month','Enroll; Disney+, Hulu or ESPN subscription']]},
+ {key:'hilton-aspire',name:'Hilton Honors Aspire',fee:550,color:'slate',benefits:[
+  ['Hilton resort credit',200,'half','Participating Hilton resorts'],
+  ['Flight credit',50,'quarter','Flights direct with an airline or Amex Travel'],
+  ['CLEAR+',219,'year','CLEAR+ membership'],
+  ['Free Night Reward',0,'cardyear','Arrives each card anniversary']]},
+ {key:'hilton-surpass',name:'Hilton Honors Surpass',fee:150,color:'sky',benefits:[
+  ['Hilton credit',50,'quarter','Purchases directly with a Hilton property']]},
+ {key:'marriott-brilliant',name:'Marriott Bonvoy Brilliant',fee:650,color:'obsidian',benefits:[
+  ['Dining credit',25,'month','Restaurants worldwide'],
+  ['Free Night Award',0,'cardyear','Up to 85,000 points; arrives after renewal']]},
+ {key:'delta-reserve',name:'Delta SkyMiles Reserve',fee:650,color:'slate',benefits:[
+  ['Resy dining',20,'month','Enroll; U.S. Resy restaurants'],
+  ['Rideshare',10,'month','Enroll; U.S. rideshare with select providers'],
+  ['Delta Stays',200,'year','Prepaid hotels or rentals on delta.com/stays'],
+  ['Companion Certificate',0,'cardyear','Arrives after renewal']]},
+ {key:'delta-plat',name:'Delta SkyMiles Platinum',fee:350,color:'platinum',benefits:[
+  ['Resy dining',10,'month','Enroll; U.S. Resy restaurants'],
+  ['Rideshare',10,'month','Enroll; U.S. rideshare with select providers'],
+  ['Delta Stays',150,'year','Prepaid hotels or rentals on delta.com/stays'],
+  ['Companion Certificate',0,'cardyear','Arrives after renewal']]},
+ {key:'delta-gold',name:'Delta SkyMiles Gold',fee:150,color:'gold',benefits:[
+  ['Delta Stays',100,'year','Prepaid hotels or rentals on delta.com/stays'],
+  ['Rideshare',10,'month','Enroll; starts after your first card renewal']]},
+ /* Chase */
+ {key:'csr',name:'Chase Sapphire Reserve',fee:795,color:'sapphire',benefits:[
   ['Travel credit',300,'cardyear','Most travel purchases'],
   ['The Edit hotels',500,'year','Up to $250 per prepaid stay, 2-night minimum'],
   ['Exclusive Tables dining',150,'half','Sapphire Exclusive Tables on OpenTable'],
   ['StubHub / viagogo',150,'half','Activation required, through 12/31/2027'],
+  ['DoorDash restaurant',15,'month','DashPass required, through 2029'],
   ['Lyft',10,'month','In-app credit, through 9/30/2027'],
   ['Peloton',10,'month','Membership, activation required'],
   ['Global Entry / TSA PreCheck',120,'four','Application fee']]},
- {key:'frontier',name:'Frontier Airlines World Mastercard',fee:99,benefits:[
-  ['$100 Frontier flight voucher',100,'cardyear','Earned with $2,500 in card-year spending; loads 6\u20138 weeks after your anniversary; not for seat or bag fees']]},
- {key:'venture-x',name:'Capital One Venture X',fee:395,benefits:[
+ {key:'csp',name:'Chase Sapphire Preferred',fee:95,color:'sapphire',benefits:[
+  ['Chase Travel hotel credit',100,'cardyear','Hotel stays booked through Chase Travel'],
+  ['DoorDash non-restaurant',10,'month','DashPass required; grocery and convenience orders'],
+  ['Global Entry / TSA PreCheck',120,'four','Application fee']]},
+ {key:'united-club',name:'United Club Card',fee:695,color:'sapphire',benefits:[
+  ['Renowned Hotels and Resorts',200,'cardyear','Prepaid stays through Renowned Hotels'],
+  ['JSX',200,'cardyear','Flights purchased directly with JSX'],
+  ['Rideshare',12,'month','Enroll each year; $18 in December',18],
+  ['Instacart',20,'month','Two $10 credits; Instacart+ required; through 2027'],
+  ['Avis or Budget',100,'cardyear','$50 TravelBank cash on each of 2 rentals'],
+  ['Global Entry / TSA PreCheck',120,'four','Application fee']]},
+ {key:'united-quest',name:'United Quest Card',fee:350,color:'sapphire',benefits:[
+  ['United travel credit',200,'cardyear','TravelBank cash after each anniversary'],
+  ['Renowned Hotels and Resorts',150,'cardyear','Prepaid "Pay Now" stays through Chase Travel'],
+  ['JSX',150,'cardyear','Flights purchased directly with JSX'],
+  ['Instacart',15,'month','$10 + $5 credits; Instacart+ required; through 2027'],
+  ['Rideshare',8,'month','Opt in each year; $12 in December',12],
+  ['Avis or Budget',80,'cardyear','$40 TravelBank cash on each of 2 rentals'],
+  ['Global Entry / TSA PreCheck',120,'four','Application fee']]},
+ {key:'united-explorer',name:'United Explorer Card',fee:150,color:'sapphire',benefits:[
+  ['United travel credit',100,'year','After $10,000 card spend in the year'],
+  ['United Hotels',100,'cardyear','$50 on each of first 2 prepaid stays'],
+  ['JSX',100,'cardyear','Flights purchased directly with JSX'],
+  ['Instacart',10,'month','Instacart+ required; through 2027'],
+  ['Rideshare',5,'month','Enroll each year'],
+  ['Avis or Budget',50,'cardyear','$25 TravelBank cash on each of 2 rentals'],
+  ['Global Entry / TSA PreCheck',120,'four','Application fee']]},
+ {key:'ihg-premier',name:'IHG One Rewards Premier',fee:150,color:'emerald',benefits:[
+  ['Anniversary Free Night',0,'cardyear','Up to 50,000 points; add points to go higher'],
+  ['United TravelBank cash',50,'year','Register card with MileagePlus'],
+  ['Flight credit',100,'year','On $250+ airfare direct with an airline; through 2027'],
+  ['Global Entry / TSA PreCheck',120,'four','Application fee']]},
+ /* Capital One, Citi, others */
+ {key:'venture-x',name:'Capital One Venture X',fee:395,color:'obsidian',benefits:[
   ['Capital One Travel credit',300,'cardyear','Bookings through Capital One Travel'],
   ['10,000 anniversary miles',0,'cardyear','Posts automatically each anniversary'],
-  ['Global Entry / TSA PreCheck',120,'four','Application fee']]}
+  ['Global Entry / TSA PreCheck',120,'four','Application fee']]},
+ {key:'citi-strata-elite',name:'Citi Strata Elite',fee:595,color:'obsidian',benefits:[
+  ['Hotel benefit',300,'year','2+ night stay through Citi Travel'],
+  ['Splurge credit',200,'year','Up to 2 chosen merchants, e.g. American Airlines'],
+  ['Blacklane',100,'half','Chauffeur rides with Blacklane'],
+  ['Global Entry / TSA PreCheck',120,'four','Application fee']]},
+ {key:'citi-strata-premier',name:'Citi Strata Premier',fee:95,color:'slate',benefits:[
+  ['Hotel benefit',100,'year','$500+ stay through Citi Travel']]},
+ {key:'citi-aa-exec',name:'Citi AAdvantage Executive',fee:695,color:'ruby',benefits:[
+  ['AA Vacations',250,'half','Package booked at AAVacations.com'],
+  ['Lyft',15,'month','Unlocks after 3 rides in the month'],
+  ['Inflight and Admirals Club',100,'year','Food, drinks and Admirals Club purchases'],
+  ['Avis or Budget',120,'year','Prepaid rental booked directly with Avis or Budget'],
+  ['Global Entry / TSA PreCheck',120,'four','Application fee']]},
+ {key:'bilt-palladium',name:'Bilt Palladium',fee:0,color:'slate',benefits:[
+  ['Bilt Travel hotel credit',200,'half','2+ night stay through Bilt Travel']]},
+ {key:'frontier',name:'Frontier Airlines World Mastercard',fee:99,color:'emerald',benefits:[
+  ['$100 Frontier flight voucher',100,'cardyear','Earned with $2,500 in card-year spending; loads 6\u20138 weeks after your anniversary; not for seat or bag fees']]}
 ];
 /* card colours: [start, end, monogram ink] */
 const SWATCH={platinum:['#eef0f3','#9aa1ab','#2b2f36'],gold:['#f4d784','#b5842a','#3d2a07'],sapphire:['#2d5aa8','#0b1835','#dbe6ff'],obsidian:['#3d3d44','#0a0a0c','#e8e8ea'],rose:['#f6c1cc','#c0607a','#3f1420'],emerald:['#43b98f','#0d5a42','#e3fff4'],ruby:['#e65366','#76111f','#ffe5e8'],sky:['#8fd0ff','#1e6cd0','#06264d'],copper:['#e8a274','#874422','#2e1405'],slate:['#8a97a8','#3a4452','#f2f5f8']};
@@ -280,7 +374,7 @@ const SWKEYS=Object.keys(SWATCH);
 function colorOf(c){
   if(c.color&&SWATCH[c.color])return c.color;
   const n=c.name.toLowerCase();
-  if(/platinum/.test(n))return'platinum';if(/gold/.test(n))return'gold';if(/sapphire|reserve/.test(n))return'sapphire';if(/venture|black/.test(n))return'obsidian';if(/frontier/.test(n))return'emerald';
+  if(/delta.*reserve|aspire/.test(n))return'slate';if(/platinum/.test(n))return'platinum';if(/gold/.test(n))return'gold';if(/sapphire|united/.test(n))return'sapphire';if(/venture|black/.test(n))return'obsidian';if(/frontier/.test(n))return'emerald';
   let h=0;for(const ch of c.name)h=(h*31+ch.charCodeAt(0))>>>0;return SWKEYS[h%SWKEYS.length];
 }
 const PER={month:'Monthly',quarter:'Quarterly',half:'Every 6 months',year:'Calendar year',cardyear:'Card year',four:'Every 4 years',once:'One time'};
@@ -363,7 +457,7 @@ function render(){
   $('sGotL').textContent=`captured in ${new Date().getFullYear()}`;
   if(mode==='loading')return;
   if(!list.length){
-    $('list').innerHTML=`<div class="empty"><h2>Add your first card</h2><p>Start from a preloaded card or build your own. There\u2019s no limit on how many.</p><div class="quick">${TEMPLATES.map(t=>`<button class="chip" data-tpl="${t.key}">${esc(t.name)}</button>`).join('')}<button class="chip" data-new="1">Custom card</button></div></div>`;
+    $('list').innerHTML=`<div class="empty"><h2>Add your first card</h2><p>Start from a preloaded card or build your own. There\u2019s no limit on how many.</p><div class="quick">${TEMPLATES.filter(t=>['amex-plat','amex-gold','csr','csp','venture-x','delta-reserve'].includes(t.key)).map(t=>`<button class="chip" data-tpl="${t.key}">${esc(t.name)}</button>`).join('')}<button class="chip" data-new="1">More cards…</button></div></div>`;
     return;
   }
   const q=query.trim().toLowerCase();
@@ -427,7 +521,7 @@ function useLocal(msg){
 
 function fromTemplate(t){
   const max=Math.max(0,...Object.values(cards).map(c=>c.order||0));
-  return{id:uid(),name:t.name,fee:t.fee,anniv:null,order:max+1,used:{},
+  return{id:uid(),name:t.name,fee:t.fee,color:t.color||undefined,anniv:null,order:max+1,used:{},
     benefits:t.benefits.map(([name,amount,period,note,dec])=>{const b={id:uid(),name,amount,period,note};if(dec)b.dec=dec;return b})};
 }
 
@@ -437,7 +531,7 @@ function show(html){dIn.innerHTML=html;if(!dlg.open){try{dlg.showModal()}catch(e
 function close(){try{dlg.close()}catch(e){dlg.removeAttribute('open')}}
 function addDialog(){
   show(`<div class="dh"><h2>Add a card</h2><button class="x" data-close aria-label="Close">\u00d7</button></div>
-<div class="db"><h3>Preloaded cards</h3><div class="tpl">${TEMPLATES.map(t=>`<button data-tpl="${t.key}">${esc(t.name)}<small>${t.benefits.length} benefits \u00b7 ${money(t.fee)} fee</small></button>`).join('')}</div>
+<div class="db"><h3>Preloaded cards</h3><input id="tplQ" type="search" placeholder="Search ${TEMPLATES.length} cards" aria-label="Search preloaded cards" autocomplete="off" style="margin-bottom:8px"><div class="tpl" id="tplList">${TEMPLATES.map(t=>`<button data-tpl="${t.key}" data-n="${esc(t.name.toLowerCase())}">${esc(t.name)}<small>${t.benefits.length} benefits \u00b7 ${money(t.fee)} fee</small></button>`).join('')}</div>
 <div class="cust"><label>Or any other card<input id="cName" placeholder="e.g. Delta Reserve" autocomplete="off"></label>${canLook?'<button class="btn pri" id="cLook">Find benefits</button><button class="btn" id="cGo">Empty</button>':'<button class="btn pri" id="cGo">Create</button>'}</div>
 ${canLook?'':'<p class="hint">Want the app to look up a card\u2019s benefits for you? <button class="lnk" id="howLink">Here\u2019s how to turn on Find benefits.</button></p>'}
 ${canLook?'<p class="hint">Find benefits searches the web for the card\u2019s current credits so you can review them before adding.</p>':''}</div>`);
@@ -719,6 +813,7 @@ dIn.addEventListener('click',e=>{
     else{t.dataset.sure=1;t.textContent='Tap again to delete'}
   }
 });
+dIn.addEventListener('input',e=>{if(e.target.id!=='tplQ')return;const q=e.target.value.trim().toLowerCase();dIn.querySelectorAll('#tplList [data-tpl]').forEach(b=>b.hidden=!!q&&!b.dataset.n.includes(q))});
 dIn.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='cName'){e.preventDefault();($('cLook')||$('cGo')).click()}});
 dlg.addEventListener('close',()=>lookAbort?.abort());
 dlg.addEventListener('click',e=>{if(e.target===dlg)close()});

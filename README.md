@@ -4,7 +4,7 @@ A personal tracker for credit card benefits. Add any number of cards, check off 
 
 ## Features
 
-- Preloaded cards: Amex Platinum, Amex Gold, Chase Sapphire Reserve, Capital One Venture X, Frontier Airlines World Mastercard
+- 24 preloaded cards from Amex, Chase, Citi, Capital One, Bilt and Frontier, including Delta, Hilton, Marriott, United and IHG co-brands
 - Custom cards and benefits, with card colors
 - Color-coded expiry warnings ("Use now" and "Soon") and an Expiring filter
 - Calendar reminders: download a .ics file of repeating reminders before each credit resets
